@@ -1,6 +1,6 @@
-# COST.md · AI381 MLOps Labs
+# COST.md · AI381 churn API (starter example)
 
-Approximate list prices in USD for teaching purposes. Prices may change, so verify cloud pricing before making real deployment decisions.
+Approximate list prices in USD for West Europe, rounded for teaching. Re-check the Azure pricing calculator before you quote a number: prices and free grants change.
 
 ## Lab 3 and 4: Azure Container Apps (consumption plan, scale to zero)
 
@@ -28,50 +28,14 @@ Approximate list prices in USD for teaching purposes. Prices may change, so veri
 - AKS starts to pay off with many services, steady traffic, or needs that Container Apps cannot meet (custom operators, GPUs, service mesh).
 - The biggest saving on AKS would be the cluster autoscaler plus spot nodes for non-critical work.
 
-## Lab 6: the LLM (Qwen 2.5 3B on Ollama)
+## Lab 6: the LLM (Qwen on Ollama; the cloud size is qwen2.5:3b on CPU)
 
-### Benchmark environment
+Fill this table from `python -m llm.benchmark` (laptop, your model on CPU or GPU) and the cloud-size run (the `llm-deploy` workflow summary on Azure, or the benchmark against port 8003 on your laptop).
 
-- Model: qwen2.5:3b
-- Laptop: CPU, 8 GB RAM.
-- Cloud-size simulation: local Docker container limited to 2 vCPU and 4 GiB RAM.
-- Endpoint: http://localhost:8003
-- Image: ghcr.io/rimaszaitoon/mlops-lab-6-llm:c7c79a1
-- Indicative hourly price used for cost calculation: $0.216.
+| Where | Concurrency | Total tokens/s | Cost while running | $ per 1M tokens |
+|---|---|---|---|---|
+| Laptop (write your model, CPU or GPU) | 4 | measured | electricity only | about 0 |
+| Cloud size, 2 vCPU / 4 GiB (Container Apps, or your laptop) | 4 | measured | about $0.216 per hour | 0.216 / (tokens per second × 3600) × 1,000,000 |
+| Hosted API (for comparison) | n/a | n/a | per token | from the provider's price page |
 
-### Benchmark results
-
-| Where | Concurrency | TTFT median (s) | TTFT worst (s) | Total tokens/s | Cost while running | $ per 1M tokens |
-|---|---:|---:|---:|---:|---|---:|
-| Laptop (CPU, 8 GB RAM) | 1 | 0.12 | 0.14 | 9.5 | Electricity only | n/a |
-| Laptop (CPU, 8 GB RAM) | 4 | 16.73 | 19.66 | 11.4 | Electricity only | approximately 0 |
-| Cloud-size simulation (2 vCPU / 4 GiB) | 1 | 0.65 | 0.80 | 1.8 | $0.216/hour | $34.11 |
-| Cloud-size simulation (2 vCPU / 4 GiB) | 4 | 96.25 | 99.68 | 2.1 | $0.216/hour | $28.95 |
-
-Note: The cloud-size benchmark was performed locally using Docker resource limits. The $0.216/hour rate is an indicative Azure Container Apps price used for comparison; this was not an actual Azure deployment or cloud bill.
-
-### Cost calculation
-
-Cost per million tokens:
-
-`Hourly price / (tokens per second × 3600) × 1,000,000`
-
-For concurrency 4:
-
-`0.216 / (2.1 × 3600) × 1,000,000 ≈ $28.57`
-
-The benchmark script reported $28.95 per million tokens. The reported benchmark value is retained in the table.
-
-### Cold start and reflection
-
-The LLM image includes the qwen2.5:3b model during the Docker build process. This avoids downloading the model every time the container starts.
-
-The CPU-only cloud-size simulation was considerably slower than the laptop benchmark. At concurrency 4, throughput decreased from 11.4 tokens/s on the laptop to 2.1 tokens/s with the 2 vCPU and 4 GiB limits.
-
-This demonstrates the importance of CPU and memory allocation when serving LLMs. More limited resources reduce throughput and increase response latency, especially when multiple requests arrive together.
-
-The cloud-size results represent a local resource-limited simulation rather than a real cloud deployment. The first request also requires the model to load into memory; a separate cold-start duration was not recorded.
-
-## Hosted API comparison
-
-A hosted LLM API may be more cost-effective for occasional usage because users pay per token instead of keeping a dedicated server running. However, the actual break-even point depends on the provider's token prices, request volume, and model choice.
+Scale to zero means the cloud LLM costs nothing while idle, but the first request after idle waits for a cold start (minutes for a large image): that trade-off belongs in your reflection.
